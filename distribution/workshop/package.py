@@ -8,7 +8,11 @@ from pathlib import Path, PurePosixPath
 
 
 MOD = "AlphaDefectAdvisor"
-VERSIONS = ("0.111.1", "0.114.0")
+VERSIONS = ("0.111.1", "0.115.0")
+
+
+def adapter_name(v):
+    return f"{MOD}-{v}." + ("bin" if v == VERSIONS[0] else "dll")
 
 
 def sha256(path):
@@ -51,7 +55,7 @@ def package(installers, adapters, loader, output):
                     continue
                 if name.startswith("models/"):
                     raise ValueError(f"Unexpected bundled AlphaDefect file: {name}")
-                if name in (MOD + ".dll", MOD + ".json", *(f"{MOD}-{v}.bin" for v in VERSIONS)):
+                if name in (MOD + ".dll", MOD + ".json", *(adapter_name(v) for v in VERSIONS)):
                     continue
                 path = PurePosixPath(name)
                 if path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name:
@@ -85,13 +89,14 @@ def package(installers, adapters, loader, output):
         if hashes[pack + ".pack"] != (output / (pack + ".sha256")).read_text().strip().lower():
             raise ValueError(f"Invalid runtime {pack}")
     for version, binary in zip(VERSIONS, adapters, strict=True):
-        shutil.copyfile(binary, output / f"{MOD}-{version}.bin")
+        shutil.copyfile(binary, output / adapter_name(version))
     shutil.copyfile(loader, output / (MOD + ".dll"))
     if len(releases) != 1 or len(checkpoints) != 6:
         raise ValueError("Expected one mod version and all six SpireNet checkpoints")
     records = "".join(f"{digest}  {name}\n" for name, digest in sorted(checkpoints.items()))
     (output / "spirenet/models/SHA256SUMS").write_text(records, encoding="ascii")
     manifest["min_game_version"] = VERSIONS[0]
+    manifest["extra_dlls"] = [adapter_name(VERSIONS[1])]
     manifest["name"] = "AI决策学习 | AI Decision Tutor"
     manifest["description"] = ("单人和联机均可查看本机角色的 AI 建议。联机时只有安装并启用本模组的玩家能看到自己角色的建议。"
                                "单人可用 F7/F8 切换全程或战斗接管。可在菜单中查询卡牌选取率。 "

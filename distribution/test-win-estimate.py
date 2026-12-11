@@ -17,7 +17,7 @@ from spire.tactical_mech import load_localization_tables
 # Never silently fall back to a developer's external game data. Test the same
 # resolution used by the worker, including a conflicting environment override.
 with tempfile.TemporaryDirectory() as tmp:
-    other = Path(tmp) / "fair-localization-eng.json"
+    other = Path(tmp) / "fair-localization-eng.table"
     bundled = json.loads((ROOT / other.name).read_text(encoding="utf-8"))["tables"]
     assert bundled["events"] and bundled["ancients"]
     with patch.object(policy, "BASE", Path(tmp)):

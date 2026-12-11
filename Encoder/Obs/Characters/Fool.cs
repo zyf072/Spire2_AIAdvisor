@@ -51,7 +51,7 @@ public sealed partial class Observation
             _f[7] = PlayedWah(me) ? 1 : 0;
             _f[8] = PlayedCho(me) ? 1 : 0;
             _f[9] = PlayedKi(me) ? 1 : 0;
-            _f[10] = MegaCrit.Sts2.Core.Commands.MelodyCmd.MelodiesThisTurn(me);
+            _f[10] = MegaCrit.Sts2.Core.Commands.MelodyCmd.MelodyCount(me);
             _f[11] = MelodyCardsPlayedThisTurn(me);
             Emit(null, TokenKind.CombatStat, 0, Zone.Ally, playerTok, 0);
         }
@@ -107,7 +107,7 @@ public sealed partial class Observation
             var cs = me.Creature.CombatState!;
             var props = MegaCrit.Sts2.Core.ValueProps.ValueProp.Unblockable | MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered | MegaCrit.Sts2.Core.ValueProps.ValueProp.Move;
             decimal d = card.DynamicVars.HpLoss.BaseValue;
-            d = MegaCrit.Sts2.Core.Hooks.Hook.ModifyHpLost(cs.RunState, cs, me.Creature, d, props, me.Creature, card, MegaCrit.Sts2.Core.Hooks.HpLossHookPhase.All, out _);
+            d = MegaCrit.Sts2.Core.Hooks.Hook.ModifyHpLost(cs.RunState, cs, me.Creature, d, props, me.Creature, card, DamagePreviewTiming.Immediate, MegaCrit.Sts2.Core.Hooks.HpLossHookPhase.All, out _);
             return MathF.Floor((float)d);
         }
         catch { return 0; }
@@ -135,6 +135,7 @@ public sealed partial class Observation
         {
             return c switch
             {
+                MegaCrit.Sts2.Core.Models.Cards.HarmonicShield => 1 + MelodyCmd.MelodyCount(c.Owner),
                 MegaCrit.Sts2.Core.Models.Cards.ChoLimbs => 2,
                 MegaCrit.Sts2.Core.Models.Cards.ChoFirm => c.Owner is { } p && MegaCrit.Sts2.Core.Commands.ArrowCmd.PlayerHasAnyArrows(p) ? 2 : 1,
                 // 亡者之门（亡灵契约师）：本回合你施加过灾厄时多 Repeat（2）次（DeathsDoor.OnPlay，WasDoomAppliedThisTurn：本回合、施加者为你的 PowerReceivedEntry）
@@ -313,7 +314,15 @@ public sealed partial class Observation
                         Preview(card, null);
                     }
                     if (r == 0 && chord > 0)
-                        foreach (var f in hittable) Add(f, new Hit(HitDmg(cs, f, me.Creature, chord, unpowered, null), true, unpowered, me.Creature, null), false);
+                        {
+                        var live = hittable.Where(f => !Dead(f)).ToList();
+                        foreach (var f in live)
+                        {
+                            float damage = HitDmg(cs, f, me.Creature, chord, unpowered, null);
+                            if (live.Count == 1) Add(f, new Hit(damage, true, unpowered, me.Creature, null), false);
+                            else extra[f] += damage / live.Count;
+                        }
+                    }
                 }
                 // 自动打出的牌：确定的逐段记进去，按期望摊的只进 6
                 if (apList.Count > 0)

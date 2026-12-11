@@ -80,13 +80,14 @@ def main():
     args = parser.parse_args()
     base = args.base
     runtime = args.runtime or base
-    version = json.loads((ROOT/(MOD+".json")).read_text(encoding="utf-8"))["version"]
+    manifest = json.loads((ROOT/(MOD+".json")).read_text(encoding="utf-8"))
+    version = manifest["version"]
+    manifest.update(min_game_version="0.111.1", extra_dlls=[MOD+"-0.115.0.dll"])
     files = {
-        MOD+".dll": base/(MOD+".dll"),
+        MOD+".dll": ROOT/"distribution/workshop/bin/Release/net9.0/WorkshopLoader.dll",
         MOD+".pck": settings(base/(MOD+".pck")),
-        MOD+".json": (ROOT/(MOD+".json")).read_text(encoding="utf-8").replace(
-            '"min_game_version": "0.114.0"', '"min_game_version": "0.111.1"').encode(),
-        MOD+"-0.114.0.bin": ROOT/"bin/Release/net9.0/AlphaDefectAdvisor.dll",
+        MOD+".json": (json.dumps(manifest, ensure_ascii=False, indent=2)+"\n").encode(),
+        MOD+"-0.115.0.dll": ROOT/"bin/Release/net9.0/AlphaDefectAdvisor.dll",
         MOD+"-0.111.1.bin": args.stable,
         "worker.py": ROOT/"worker.py", "vocab.txt": ROOT/"vocab.txt",
     }
@@ -99,7 +100,7 @@ def main():
     for path in (SP/"spire").glob("*.py"):
         files["spirenet/spire/"+path.name] = path
     for name in ("LICENSE", "LICENSE-SpireAdvisor.txt", "NOTICE.txt", "policy.py", "vocab.json",
-                 "catalog.table", "removal-ratings.table", "fair-localization-eng.json", "models/SHA256SUMS"):
+                 "catalog.table", "removal-ratings.table", "fair-localization-eng.table", "models/SHA256SUMS"):
         files["spirenet/"+name] = SP/name
     rows = (SP/"models/SHA256SUMS").read_text(encoding="ascii").splitlines()
     if len(rows) != 6:

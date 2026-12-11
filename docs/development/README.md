@@ -22,20 +22,20 @@
 dotnet build AlphaDefectAdvisor.csproj -c Release -p:GameDir="/path/to/game/assemblies" -p:BaseLibPath="/path/to/BaseLib.dll"
 ```
 
-主项目对应 v0.114.0。构建 v0.111.1 时，将[正式版源码快照](../../distribution/sources/stable-adapter-3.0.1-v0.111.1.zip)解压到独立目录，在其中使用正式版的游戏程序集编译，并在上述命令中加上 `-p:DefineConstants=STS2_STABLE`。两个分支共用事件描述数据。编译只生成适配器，完整运行还需要模型、运行环境及其他随包资源。
+主项目对应 v0.115.0。构建 v0.111.1 时，将[正式版源码快照](../../distribution/sources/stable-adapter-3.0.2-v0.111.1.zip)解压到独立目录，在其中使用正式版的游戏程序集编译，并在上述命令中加上 `-p:DefineConstants=STS2_STABLE`。两个分支共用事件描述数据。用正式版程序集构建 `distribution/workshop/WorkshopLoader.csproj`，将输出的 `WorkshopLoader.dll` 作为包内的 `AlphaDefectAdvisor.dll`。正式版加载同目录的 `AlphaDefectAdvisor-0.111.1.bin`。测试版清单在 `extra_dlls` 声明 `AlphaDefectAdvisor-0.115.0.dll`，由游戏加载，再由加载器初始化。编译只生成适配器，完整运行还需要模型、运行环境及其他随包资源。
 
-## 还原 3.0.1 权重
+## 还原 3.0.2 权重
 
 使用 Python 3.11 或更高版本。任一测试版完整包均包含六角色权重。脚本逐个核对 SHA-256，遇到同名但内容不同的文件会停止。
 
 ```sh
-gh release download v3.0.1 --repo zyf072/Spire2_AIAdvisor --pattern AIAdvisor-3.0.1-Beta-v0.114.0-Windows-x64.zip
-python distribution/restore-weights.py AIAdvisor-3.0.1-Beta-v0.114.0-Windows-x64.zip
+gh release download v3.0.2 --repo zyf072/Spire2_AIAdvisor --pattern AIAdvisor-3.0.2-Beta-v0.115.0-Windows-x64.zip
+python distribution/restore-weights.py AIAdvisor-3.0.2-Beta-v0.115.0-Windows-x64.zip
 ```
 
 ## 验证
 
-在 PowerShell 中运行 `distribution/test-relic-counters.ps1 -GameDir <游戏程序集目录> -Adapter <编译出的 DLL>` 核验计数等待。切换游戏分支时使用新的 PowerShell 进程。更多测试见[3.0.1 核验记录](../3.0.1/核验记录.md)。
+在 PowerShell 中运行 `distribution/test-relic-counters.ps1 -GameDir <游戏程序集目录> -Adapter <编译出的 DLL>` 核验计数等待。切换游戏分支时使用新的 PowerShell 进程。更多测试见[3.0.2 版本说明](../3.0.2/README.md)。
 
 [Mac 构建旧例](mac-2.8.2.md)保留 2.8.2 的安装器交叉编译和测试步骤。
 

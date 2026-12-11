@@ -161,7 +161,7 @@ def load_localization_tables(extra_path: str | Path | None = None) -> dict[str, 
         candidates.append(Path(extra_path))
     # Both game branches ship the descriptions used by the v2.2 encoder.
     # Resolve relative to the module, including when the worker runs from cache.
-    candidates.append(Path(__file__).resolve().parents[1] / "fair-localization-eng.json")
+    candidates.append(Path(__file__).resolve().parents[1] / "fair-localization-eng.table")
     env_loc = os.environ.get("SPIREHOST_LOCALIZATION")
     if env_loc:
         candidates.append(Path(env_loc))

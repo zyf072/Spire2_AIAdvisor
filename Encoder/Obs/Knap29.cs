@@ -183,7 +183,7 @@ public sealed partial class Observation
             int chord = !PlayedWah(me) ? me.Creature.GetPowerAmount<ViolentChordPower>() : 0;
             int explo = me.Creature.GetPowerAmount<ExplosiveArrowsPower>();
             var unp = MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered;
-            if (fHit && chord > 0) chordDmg = HitDmg(cs, f, me.Creature, chord, unp, null);
+            if (fHit && nH == 1 && chord > 0) chordDmg = HitDmg(cs, f, me.Creature, chord, unp, null);
             if (fHit && explo > 0) exploDmg = HitDmg(cs, f, me.Creature, explo, unp, null);
             var charon = me.Relics.FirstOrDefault(r => r is CharonsAshes && RelicLive(r));
             float charonDmg = fHit && charon != null && charon.DynamicVars.TryGetValue("Damage", out var cdv) ? HitDmg(cs, f, me.Creature, cdv.BaseValue, unp, null) : 0;

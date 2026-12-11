@@ -16,7 +16,7 @@ RESOURCE = "安装资源/"
 ADVISOR = "AlphaDefectAdvisor"
 BASELIB = "BaseLib"
 PLATFORMS = (("windows", "amd64", "Windows-x64"), ("darwin", "arm64", "macOS-Apple-Silicon"))
-BRANCHES = (("Stable", "0.111.1"), ("Beta", "0.114.0"))
+BRANCHES = (("Stable", "0.111.1"), ("Beta", "0.115.0"))
 
 
 def entry(name, executable=False):
@@ -34,9 +34,13 @@ def encode_weights(data):
             yield block[lane::4]
 
 
+def adapter_name(game):
+    return f"{ADVISOR}-{game}." + ("bin" if game == "0.111.1" else "dll")
+
+
 def include(name, windows, game):
-    if name.startswith(ADVISOR + "-") and name.endswith(".bin"):
-        return name == f"{ADVISOR}-{game}.bin"
+    if name.startswith(ADVISOR + "-") and name.endswith((".bin", ".dll")):
+        return name == adapter_name(game)
     if name.startswith("runtime"):
         return name.startswith("runtime." if windows else "runtime-osx-arm64.")
     if windows and name.startswith("licenses/CPython-macOS/"):
@@ -48,6 +52,8 @@ def build(args, platform, arch, label, branch, game, payload, update):
     windows = platform == "windows"
     manifest = json.loads((ROOT / (ADVISOR + ".json")).read_bytes())
     manifest["min_game_version"] = game
+    if branch == "Beta":
+        manifest["extra_dlls"] = [adapter_name(game)]
     base_version = json.loads((args.baselib / "BaseLib.json").read_bytes())["version"]
     required = next(d["min_version"] for d in manifest["dependencies"] if d["id"] == BASELIB)
     if base_version.lstrip("v") != required:
@@ -96,7 +102,7 @@ def build(args, platform, arch, label, branch, game, payload, update):
             add(ADVISOR, name, data)
         installed = files[ADVISOR]
         runtime = "runtime" if windows else "runtime-osx-arm64"
-        required_files = [ADVISOR + ext for ext in (".dll", ".json", ".pck", f"-{game}.bin")]
+        required_files = [ADVISOR + ext for ext in (".dll", ".json", ".pck")] + [adapter_name(game)]
         if not all(name in installed for name in required_files + [runtime + ".pack", runtime + ".sha256"]):
             raise ValueError("Incomplete runtime or game adapter")
         if len(weights) != (5 if branch == "Stable" else 6):
@@ -153,7 +159,7 @@ def main():
     if not (catalog == embedded == packaged):
         raise ValueError("Installer, game adapter and packaged SpireNet catalogs must match")
     payload = json.loads((args.workshop / "payload.json").read_text(encoding="utf-8-sig"))
-    descriptions = "spirenet/fair-localization-eng.json"
+    descriptions = "spirenet/fair-localization-eng.table"
     if payload.get(descriptions) != sha256((ROOT / descriptions).read_bytes()).hexdigest():
         raise ValueError("Missing or mismatched SpireNet event descriptions")
     args.output.mkdir(parents=True, exist_ok=True)

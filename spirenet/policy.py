@@ -45,7 +45,7 @@ class Policy:
     def __init__(self, character, *, optimized=True, checkpoint_path=None):
         if character not in WEIGHTS:
             raise ValueError(f"SpireNet v2.2 has no {character} weights")
-        descriptions = BASE / "fair-localization-eng.json"
+        descriptions = BASE / "fair-localization-eng.table"
         if not descriptions.is_file() or hashlib.sha256(descriptions.read_bytes()).hexdigest() != DESCRIPTION_HASH:
             raise ValueError(f"事件描述表缺失或损坏，请使用完整安装包执行「安装或更新」。Missing or damaged event data. Reinstall from the full package. {descriptions}")
         filename = WEIGHTS[character]

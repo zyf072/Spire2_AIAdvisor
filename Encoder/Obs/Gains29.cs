@@ -113,7 +113,7 @@ public sealed partial class Observation
                                              .Any(e => e.HappenedThisTurn(cs)):
                     en += Var("Energy"); break;
                 case CompileDriver or SteadyCadence:
-                    if (c.DynamicVars.TryGetValue("CalculatedCards", out var cc) && cc is MegaCrit.Sts2.Core.Localization.DynamicVars.CalculatedVar cv) draw += (float)cv.Calculate(tgt) * plays;
+                    if (c.DynamicVars.TryGetValue("CalculatedCards", out var cc) && cc is MegaCrit.Sts2.Core.Localization.DynamicVars.CalculatedVar cv) draw += (float)cv.Calculate(tgt) * (c is SteadyCadence ? 1 : plays);
                     break;
                 case DaggerThrow or EscapePlan: draw += plays; break;
                 case KiHop when arrowed: draw += Var("Cards") * plays; break;
@@ -122,7 +122,7 @@ public sealed partial class Observation
                 // v0.114.0：怒放改成把手里一张牌变化成全力射击（Florescence.OnPlay：FromHand → Transform），手牌张数不变，不再算进手
                 case BlotOutTheSky: gen += 1; break;
                 // v0.114.0 新牌乐观：消耗手里所有悲伤，消耗几张抽几张（Optimism.OnPlay：cardCount > 0 时 CardPileCmd.Draw）；悲伤离手在 AutoPlays 里记
-                case Optimism: draw += pcs.Hand.Cards.Count(x => x is Sadness && !ReferenceEquals(x, c)); break;
+                case Optimism: draw += c.DynamicVars.Cards.IntValue * pcs.Hand.Cards.Count(x => x is Sadness && !ReferenceEquals(x, c)); break;
                 // 自嘲：给自己手里塞 "Sadness" 张悲伤（SelfDeprecate.OnPlay，喜悦只给队友；旧遗漏，v0.114.0 复核时补）
                 case SelfDeprecate: gen += Var("Sadness") * plays; break;
                 case BrightenUp: gen += Var("Sadness") + Var("Joy"); break;
@@ -204,7 +204,7 @@ public sealed partial class Observation
             // 拔箭与射箭（照 CardGains）
             var (rh, rd, shots) = c.Type == CardType.Attack || c is Recall or Uproot or Wrest ? ArrowsOut(c, tgt, me, tgtDead) : (0, 0, 0);
             if (c is EpicRetrieval) en += Var("Energy") * (rh + rd);
-            if (rh + rd > 0 && me.Creature.GetPower<YahPower>() is { } yah && !InternalFlag(yah, "triggeredThisTurn")) en += yah.Amount;
+            if (rh + rd > 0 && me.Creature.GetPower<YahPower>() is { } yah) en += (rh + rd) * yah.Amount;
             if (shots > 0) gen += discards.Count(x => x is WhistlingArrows);
             // v0.114.0：花样射击不再回手，改为射出箭时抽 Cards（2/3）张（TrickShot.OnPlay：ShootArrowAtTarget 返回真才 Draw）；
             // 箭矢戳击不再从弃牌堆拿射击牌（ArrowStab.OnPlay 改成伤害 + 瞄准）

@@ -69,7 +69,7 @@ public sealed partial class ObsEncoder
             Permafrost pf => _inCombat && !pf._activatedThisCombat,
             VenerableTeaSet vts => vts.GainEnergyInNextCombat,
             FakeVenerableTeaSet fvts => fvts.GainEnergyInNextCombat,
-            ConductorsBaton cb => _inCombat && !cb._triggeredThisTurn,
+            ConductorsBaton cb => _inCombat && !(MegaCrit.Sts2.Core.Commands.MelodyCmd.AllMelodiesCompletion(cb.Owner) is int id && cb._triggeredCompletions.Contains(id)),
             LavaLamp ll => Options.Calc4Truth && _inCombat && !ll.TookDamageThisCombat,
             MusicBox mb => Options.Calc4Truth && _inCombat && !mb._wasUsedThisTurn,
             _ => false,

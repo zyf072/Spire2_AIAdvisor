@@ -68,6 +68,8 @@ public sealed partial class Observation
     static readonly Dictionary<Type, System.Reflection.FieldInfo[]> TurnFlags = new();
     static bool UsedThisTurn(RelicModel r)
     {
+        if (r is MegaCrit.Sts2.Core.Models.Relics.ConductorsBaton baton)
+            return MegaCrit.Sts2.Core.Commands.MelodyCmd.AllMelodiesCompletion(baton.Owner) is int id && baton._triggeredCompletions.Contains(id);
         var t = r.GetType();
         if (!TurnFlags.TryGetValue(t, out var fs))
             TurnFlags[t] = fs = t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)

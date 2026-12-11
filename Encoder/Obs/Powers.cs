@@ -82,6 +82,9 @@ public sealed partial class Observation
 
     static bool PowerUsed(PowerModel pw)
     {
+        if (pw is MegaCrit.Sts2.Core.Models.Powers.LullabyPower lullaby)
+            return MegaCrit.Sts2.Core.Commands.MelodyCmd.AllMelodiesCompletion(lullaby.Owner.Player!) is int id
+                && lullaby.GetInternalData<MegaCrit.Sts2.Core.Models.Powers.LullabyPower.Data>().paidCompletions.Contains(id);
         var t = pw.GetType();
         if (!PowerFlags.TryGetValue(t, out var ps))
             PowerFlags[t] = ps = t.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)

@@ -181,7 +181,7 @@ public sealed partial class Observation
     /// </summary>
     (Dictionary<Creature, List<Hit>> sure, Dictionary<Creature, float> exp, float block, float energy, float cards) AutoPlayEffect(IEnumerable<CardModel> cards, Player me, CardModel? outer = null)
     {
-        // v0.114.0：MelodyCmd.PlayedThisTurn 改按 CardPlaysStarted 判断，正在结算的外层牌（啾 副歌）与先自动打出的牌都已“开始”，
+        // v0.114.0：MelodyCmd.HasMelody 改按 CardPlaysStarted 判断，正在结算的外层牌（啾 副歌）与先自动打出的牌都已“开始”，
         // 后面自动打出的哇 爆破看得到它们的旋律（补丁说明“Fixed Cho Chorus not triggering the autoplayed Wah Blast double hit effect”）
         bool choOrKi = PlayedCho(me) || PlayedKi(me) || (outer != null && (outer.Tags.Contains(CardTag.Cho) || outer.Tags.Contains(CardTag.Ki)));
         var cs = me.Creature.CombatState!;
@@ -363,7 +363,7 @@ public sealed partial class Observation
                                              .Any(e => e.HappenedThisTurn(me.Creature.CombatState!)):
                     en += Var("Energy"); break;
                 case CompileDriver or SteadyCadence:
-                    if (c.DynamicVars.TryGetValue("CalculatedCards", out var cc) && cc is CalculatedVar cv) cards += (float)cv.Calculate(tgt) * plays;
+                    if (c.DynamicVars.TryGetValue("CalculatedCards", out var cc) && cc is CalculatedVar cv) cards += (float)cv.Calculate(tgt) * (c is SteadyCadence ? 1 : plays);
                     break;
                 case DaggerThrow or EscapePlan: cards += plays; break;
                 case KiHop when arrowed: cards += Var("Cards") * plays; break;
@@ -373,7 +373,7 @@ public sealed partial class Observation
                 case BlotOutTheSky: cards += 1; break;
                 // v0.114.0 新牌乐观：消耗手里所有悲伤，消耗了几张就抽几张（Optimism.OnPlay：cardCount > 0 时 CardPileCmd.Draw(cardCount)）；
                 // 只算第一次打出（重放时悲伤已经消耗光，抽到的是不是悲伤不知道）。离手的悲伤在 AutoPlays 里记进 _autoHand，封顶按它算
-                case Optimism: cards += pcs.Hand.Cards.Count(x => x is Sadness && !ReferenceEquals(x, c)); break;
+                case Optimism: cards += c.DynamicVars.Cards.IntValue * pcs.Hand.Cards.Count(x => x is Sadness && !ReferenceEquals(x, c)); break;
                 case BrightenUp: cards += Var("Sadness") + Var("Joy"); break;
                 // 自嘲：自己手里塞 "Sadness" 张悲伤（喜悦只给队友，单人局没有）；塔罗“教皇”：从无色卡池挑 Cards 张进手（v0.114.0 起不再减费，TheHierophant.OnPlay）
                 case SelfDeprecate: cards += Var("Sadness") * plays; break;
@@ -390,7 +390,7 @@ public sealed partial class Observation
             // 拔箭与射箭
             var (rh, rd, shots) = c.Type == CardType.Attack || c is Recall or Uproot or Wrest ? ArrowsOut(c, tgt, me, tgtDead) : (0, 0, 0);
             if (c is EpicRetrieval) en += Var("Energy") * (rh + rd);      // 目标被打死时拔出的箭，来源也是这张牌（ImpaledPower.AfterDeath）
-            if (rh + rd > 0 && me.Creature.GetPower<YahPower>() is { } yah && !InternalFlag(yah, "triggeredThisTurn")) en += yah.Amount;
+            if (rh + rd > 0 && me.Creature.GetPower<YahPower>() is { } yah) en += (rh + rd) * yah.Amount;
             if (shots > 0) cards += pcs.DiscardPile.Cards.Count(x => x is WhistlingArrows);
             // v0.114.0：花样射击不再回手，改为射出箭时抽 Cards（2/3）张（TrickShot.OnPlay：ShootArrowAtTarget 返回真才 CardPileCmd.Draw）；
             // 每次打出各抽一次，只有前“可用箭数”次射得出箭（目标在前一次被打死时后面几次返回假，这里不细分）

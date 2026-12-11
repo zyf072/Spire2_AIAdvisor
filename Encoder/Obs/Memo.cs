@@ -220,9 +220,9 @@ public sealed partial class Observation
     {
         static bool Ask(MegaCrit.Sts2.Core.Entities.Players.Player p, int k) => k switch
         {
-            0 => MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedWahThisTurn(p),
-            1 => MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedChoThisTurn(p),
-            _ => MegaCrit.Sts2.Core.Commands.MelodyCmd.PlayedKiThisTurn(p),
+            0 => MegaCrit.Sts2.Core.Commands.MelodyCmd.HasWahMelody(p),
+            1 => MegaCrit.Sts2.Core.Commands.MelodyCmd.HasChoMelody(p),
+            _ => MegaCrit.Sts2.Core.Commands.MelodyCmd.HasKiMelody(p),
         };
         var m = Memo;
         if (m == null) return Ask(p, k);

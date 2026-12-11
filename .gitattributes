@@ -1,2 +1,2 @@
 # The policy verifies the upstream file byte for byte on every platform.
-spirenet/fair-localization-eng.json -text
+spirenet/fair-localization-eng.table -text

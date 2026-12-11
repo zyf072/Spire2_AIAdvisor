@@ -172,7 +172,11 @@ func inspectResources(bin, resources string, b bundle, weights []weight, offline
 	if b.Platform == "darwin" {
 		pack = "runtime-osx-arm64"
 	}
-	for _, rel := range []string{advisor + ".dll", advisor + "-" + b.GameVersion + ".bin", "worker.py", pack + ".pack", pack + ".sha256", modelDir + "SHA256SUMS"} {
+	adapterExt := ".dll"
+	if b.GameVersion == "0.111.1" {
+		adapterExt = ".bin"
+	}
+	for _, rel := range []string{advisor + ".dll", advisor + "-" + b.GameVersion + adapterExt, "worker.py", pack + ".pack", pack + ".sha256", modelDir + "SHA256SUMS"} {
 		path := join(src, rel)
 		status := "存在"
 		if !regular(path) {
@@ -665,6 +669,7 @@ func restorePlanes(out io.Writer, in io.Reader) error {
 // Only exact, previously shipped files may be left behind during migration.
 // A custom checkpoint at the same path must survive the upgrade.
 var retiredFiles = map[string][]string{
+	"spirenet/fair-localization-eng.json": {"dae3f5c34f045ef580fe2ae7731383d3eae8831fa8363829cca35f47e63373b2"},
 	"spirenet/models/FOOL-s44fr4-h15-v255133-ema.pt": {"579f2cad5bc2076ba39a35d7050fe924ad33d67e2e74370f56037322ac9d52c0"},
 	"spirenet/catalog_features.npz":                  {"a1dda63b90bbb7af4865f024142a1a6aeba5581313f99cffecf0f88f7d24d777"},
 	"spirenet/models/DEFECT-S48-v31332-ema.pt":       {"2d01ed05a3e529097b34e0dc906e9ce9b97beb3f5f1f783fbfcf468b24be774f"},
@@ -697,7 +702,7 @@ func checkGame(bin, want string) error {
 			continue
 		}
 		got := strings.TrimLeft(strings.TrimSpace(info.Version), "vV")
-		if (got == "0.111.1" || got == "0.114.0") && got != want {
+		if (got == "0.111.1" || got == "0.114.0" || got == "0.115.0") && got != want {
 			return fmt.Errorf("游戏是 v%s，此包适用于 v%s。请下载对应版本的安装包", got, want)
 		}
 		if got == want {
@@ -718,7 +723,7 @@ func obsolete(rel string) bool {
 	case "runtime.pack", "runtime.sha256", "runtime-osx-arm64.pack", "runtime-osx-arm64.sha256":
 		return true
 	}
-	return (strings.HasPrefix(rel, advisor+"-0.") && filepath.Base(rel) == rel && strings.HasSuffix(rel, ".bin")) ||
+	return (strings.HasPrefix(rel, advisor+"-0.") && filepath.Base(rel) == rel && (strings.HasSuffix(rel, ".bin") || strings.HasSuffix(rel, ".dll"))) ||
 		(strings.HasPrefix(rel, "spirenet/probes/FOOL/") && strings.HasSuffix(rel, ".frame")) ||
 		(strings.Contains("/"+rel, "/__pycache__/") && strings.HasSuffix(rel, ".pyc"))
 }
@@ -752,7 +757,7 @@ var roleNames = map[string]string{
 type weight struct{ role, name, hash string }
 
 func requiredWeights(game string, owned files) ([]weight, error) {
-	if game != "0.111.1" && game != "0.114.0" {
+	if game != "0.111.1" && game != "0.115.0" {
 		return nil, fmt.Errorf("未知的模型安装分支 v%s", game)
 	}
 	if owned[modelDir+"SHA256SUMS"] == "" {

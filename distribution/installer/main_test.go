@@ -247,7 +247,7 @@ func TestRequiredWeights(t *testing.T) {
 		fields := strings.Fields(line)
 		owned[modelDir+fields[1]] = fields[0]
 	}
-	beta, err := requiredWeights("0.114.0", owned)
+	beta, err := requiredWeights("0.115.0", owned)
 	if err != nil || len(beta) != 6 {
 		t.Fatalf("beta: %v %v", beta, err)
 	}
@@ -256,7 +256,7 @@ func TestRequiredWeights(t *testing.T) {
 			delete(owned, modelDir+w.name)
 		}
 	}
-	if _, err := requiredWeights("0.114.0", owned); err == nil {
+	if _, err := requiredWeights("0.115.0", owned); err == nil {
 		t.Fatal("beta accepted missing Fool")
 	}
 	stable, err := requiredWeights("0.111.1", owned)
@@ -330,7 +330,7 @@ func TestRecoverTrustedIndexAndManifest(t *testing.T) {
 	rel := modelDir + "SHA256SUMS"
 	const content = "original catalog"
 	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(content)))
-	index := bundle{GameVersion: "0.114.0", Files: map[string]files{advisor: {rel: sum}}}
+	index := bundle{GameVersion: "0.115.0", Files: map[string]files{advisor: {rel: sum}}}
 	raw, _ := json.Marshal(map[string]any{"Index": index, "Backups": map[string]string{advisor + "/" + rel: content}})
 	embeddedPackage = string(raw)
 	for _, bad := range []string{"", "{", `{"GameVersion":"wrong"}`} {
@@ -371,7 +371,7 @@ func TestUpdateDownloadsOnlyBadWeight(t *testing.T) {
 		put(t, join(root, modelDir, name), name)
 	}
 	put(t, join(root, modelDir, "SILENT-test.pt"), "damaged")
-	for rel, data := range map[string]string{manifest: `{"id":"AlphaDefectAdvisor","version":"3.0.1"}`, modelDir+"SHA256SUMS": catalog} {
+	for rel, data := range map[string]string{manifest: `{"id":"AlphaDefectAdvisor","version":"3.0.1"}`, modelDir + "SHA256SUMS": catalog} {
 		put(t, join(resources, advisor, rel), data)
 		owned[rel] = fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
 	}
@@ -618,7 +618,7 @@ func TestChecklistAndRemedies(t *testing.T) {
 	game := t.TempDir()
 	res := join(game, "包", "安装资源")
 	put(t, join(res, advisor, modelDir, "test.pt.planes"), "packed")
-	inspectResources(game, res, bundle{Platform: "windows", GameVersion: "0.114.0"}, []weight{{"IRONCLAD", "test.pt", "unused"}, {"SILENT", "missing.pt", "unused"}}, true)
+	inspectResources(game, res, bundle{Platform: "windows", GameVersion: "0.115.0"}, []weight{{"IRONCLAD", "test.pt", "unused"}, {"SILENT", "missing.pt", "unused"}}, true)
 	log := strings.Join(attempts, "\n")
 	for _, want := range []string{join(res, advisor, modelDir), join(game, "mods", advisor, modelDir), "[待还原校验] IRONCLAD  test.pt.planes", "[待恢复] SILENT", "worker.py", "runtime.pack"} {
 		if !strings.Contains(log, want) {
@@ -745,9 +745,13 @@ func TestGameBranch(t *testing.T) {
 			info = join(bin, "Contents", "Resources")
 			bin = join(bin, "Contents", "MacOS")
 		}
-		put(t, join(info, "release_info.json"), `{"version":"v0.111.1"}`)
-		if checkGame(bin, "0.114.0") == nil || checkGame(bin, "0.111.1") != nil {
-			t.Fatal("wrong branch check")
+		for _, got := range []string{"0.111.1", "0.114.0", "0.115.0"} {
+			put(t, join(info, "release_info.json"), fmt.Sprintf(`{"version":"v%s"}`, got))
+			for _, want := range []string{"0.111.1", "0.115.0"} {
+				if (checkGame(bin, want) == nil) != (got == want) {
+					t.Fatalf("installed %s, package %s", got, want)
+				}
+			}
 		}
 	}
 }

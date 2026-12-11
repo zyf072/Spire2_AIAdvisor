@@ -9,7 +9,7 @@ build. The archive targets v0.114.0 and does not include Dread checkpoints.
 
 The Python inference modules, tables and observation changes are adapted from
 SpireAdvisor 1.7.4 (MIT, LICENSE-SpireAdvisor.txt) and SpireNet (LICENSE).
-fair-localization-eng.json comes from the SpireAdvisor 1.7.4 vocabulary.
+fair-localization-eng.table contains the unchanged fair-localization-eng.json from the SpireAdvisor 1.7.4 vocabulary.
 It supplies game descriptions for feature extraction, including event options.
 The adapter preserves local player mapping and supports the older game API.
 The policy verifies hashes, loads EMA parameters strictly and uses NumPy for

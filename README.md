@@ -6,16 +6,16 @@
 
 ## 下载与安装
 
-**首次安装选完整包，已安装 3.0.0 或 3.0.1 选更新包。** 按游戏版本和系统下载其中一个即可。
+**首次安装选完整包，已安装 3.0.x 并保留模型的玩家选更新包。** 按游戏版本和系统下载其中一个即可。
 
 更新包不含模型权重。请保留旧版，退出游戏后运行「安装或卸载」，选择「安装或更新」。安装器会校验并复用已有权重，仅在缺少合格副本时补下对应角色的文件。
 
 | 游戏版本 | 系统 | 首次安装 | 已有模型 |
 | --- | --- | --- | --- |
-| 正式版 v0.111.1 | Windows x64 | [完整包 472.6 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Stable-v0.111.1-Windows-x64.zip) | [更新包 98.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Stable-v0.111.1-Windows-x64-Update.zip) |
-| 正式版 v0.111.1 | Mac（Apple 芯片） | [完整包 496.7 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Stable-v0.111.1-macOS-Apple-Silicon.zip) | [更新包 122.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Stable-v0.111.1-macOS-Apple-Silicon-Update.zip) |
-| 测试版 v0.114.0 | Windows x64 | [完整包 542.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Beta-v0.114.0-Windows-x64.zip) | [更新包 98.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Beta-v0.114.0-Windows-x64-Update.zip) |
-| 测试版 v0.114.0 | Mac（Apple 芯片） | [完整包 566.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Beta-v0.114.0-macOS-Apple-Silicon.zip) | [更新包 122.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.1/AIAdvisor-3.0.1-Beta-v0.114.0-macOS-Apple-Silicon-Update.zip) |
+| 正式版 v0.111.1 | Windows x64 | [完整包 472.6 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Stable-v0.111.1-Windows-x64.zip) | [更新包 98.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Stable-v0.111.1-Windows-x64-Update.zip) |
+| 正式版 v0.111.1 | Mac（Apple 芯片） | [完整包 496.7 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Stable-v0.111.1-macOS-Apple-Silicon.zip) | [更新包 122.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Stable-v0.111.1-macOS-Apple-Silicon-Update.zip) |
+| 测试版 v0.115.0 | Windows x64 | [完整包 542.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Beta-v0.115.0-Windows-x64.zip) | [更新包 98.4 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Beta-v0.115.0-Windows-x64-Update.zip) |
+| 测试版 v0.115.0 | Mac（Apple 芯片） | [完整包 566.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Beta-v0.115.0-macOS-Apple-Silicon.zip) | [更新包 122.5 MB](https://github.com/zyf072/Spire2_AIAdvisor/releases/download/v3.0.2/AIAdvisor-3.0.2-Beta-v0.115.0-macOS-Apple-Silicon-Update.zip) |
 
 ## 重要通知
 
@@ -33,7 +33,7 @@
 
 ## 使用方法
 
-以下按 **3.0.1** 介绍。正式版支持五个角色，测试版另含愚者。初次进入对局时，模组需要解压运行环境并加载模型。
+正式版支持五个角色，测试版另含愚者。初次进入对局时，模组需要解压运行环境并加载模型。
 
 | 想怎么用 | 设置或操作 |
 | --- | --- |
@@ -88,6 +88,7 @@
 
 | 版本 | 更新说明 | 主要变化 |
 | --- | --- | --- |
+| 3.0.2 | [版本说明](docs/3.0.2/README.md) | 支持测试版 v0.115.0，更新伤害预览和愚者旋律判断。正式版继续支持 v0.111.1。 |
 | 3.0.1 | [版本说明](docs/3.0.1/README.md) | 修复多选确认、联机营地和模型加载，新增显示开关。补发版补齐事件描述，调整领奖顺序，等待遗物计数稳定。 |
 | 3.0.0 | [版本说明](docs/3.0.0/README.md) | 更新至 SpireNet v2.2，加入单人复盘、本幕抓取率、推荐高亮、胜率估计和存档恢复。 |
 | 2.8.2 | [版本说明](docs/2.8.2/README.md) | 优先领取金币，增加存档提醒、本机诊断和五人以上联机适配。 |
