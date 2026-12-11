@@ -70,6 +70,17 @@ public static class RecoveryTests
         first.Begin(Data(13));
         first.Cancel();
         Check(Open(path).Recover().State==PendingCheckpoint.Outcome.None && Is(12),"delete invalidates pending");
+        File.Delete(path);
+        var completed=Open(path);
+        completed.Begin(Data(13));
+        string history=Path.Combine(root,"history","123.run");
+        Directory.CreateDirectory(Path.GetDirectoryName(history)!);
+        File.WriteAllText(history,"{\"start_time\":123,\"win\":true}");
+        Check(completed.Recover(readingDuringWrite:true).Bytes==null,"completed run hidden from pending read");
+        Check(Open(path).Recover().State==PendingCheckpoint.Outcome.Conflict && !File.Exists(path),"completed run never recreated after restart");
+        Check(Open(path).Recover().State==PendingCheckpoint.Outcome.None,"completed submission archived once");
+        File.Delete(history);
+        File.WriteAllBytes(path,Data(12));
         Check(first.Begin(Encoding.UTF8.GetBytes("{}"))==null,"malformed submission not staged");
         // Full-run protection is independent of the ordinary write journal.
         byte[] Solo(int n,long start=123) => JsonSerializer.SerializeToUtf8Bytes(new {

@@ -90,7 +90,7 @@ internal static class Screens
             NEventRoom ev => Event(ev),
             NCrystalSphereScreen sphere => Divination(sphere),
             NRestSiteRoom rest => Rest(rest),
-            NMerchantInventory { IsOpen: true, Inventory: {} inv } => Shop(me, inv),
+            NMerchantInventory { IsOpen: true, _isInputBlocked: false, Inventory: {} inv } => Shop(me, inv),
             NCardRewardSelectionScreen reward => Cards(reward),
             NRewardsScreen rewards => Rewards(rewards, me),
             NChooseACardSelectionScreen single => ChooseOne(single, view),
@@ -336,11 +336,15 @@ internal static class Screens
         var d = new Decision(DecisionKind.Treasure);
         if (spireNet && room._chestButton is { IsEnabled: true } chest && chest.IsVisibleInTree())
             d.Choices.Add(Offer(ActionKind.OpenChest, Ui.T("打开宝箱", "Open chest")));
-        foreach (var h in Visible<NTreasureRoomRelicHolder>(room).Where(h => h.IsEnabled && h.Relic.Model != null))
+        foreach (var h in Visible<NTreasureRoomRelicHolder>(room).Where(h => TreasureRelicReady(h) && h.Relic.Model != null))
             d.Choices.Add(Offer(ActionKind.PickRelic, h.Relic.Model!.Title.GetFormattedText(), h.Relic.Model));
         if (Visible<NProceedButton>(room).Any(b => b.IsEnabled)) d.Choices.Add(Offer(ActionKind.SkipRelic, Ui.T("跳过遗物", "Skip relic")));
         return d;
     }
+
+    // The game ignores early picks while the relics animate in, even if IsEnabled is true.
+    internal static bool TreasureRelicReady(NTreasureRoomRelicHolder holder) =>
+        holder.IsEnabled && holder.MouseFilter != Control.MouseFilterEnum.Ignore;
 
     static Decision Bundles(NChooseABundleSelectionScreen screen, bool spireNet)
     {
@@ -456,7 +460,8 @@ internal static class Screens
     internal static SelectionState? SelectionOf(Decision d) => selections.TryGetValue(d,out var state) ? state : null;
 
     static Control? ActivePreview(Node screen) =>
-        new[] { "_previewContainer", "_upgradeSinglePreviewContainer", "_upgradeMultiPreviewContainer" }
+        new[] { "_previewContainer", "_upgradeSinglePreviewContainer", "_upgradeMultiPreviewContainer",
+            "_enchantSinglePreviewContainer", "_enchantMultiPreviewContainer" }
             .Select(name => Field<Control>(screen, name)).FirstOrDefault(p => p?.IsVisibleInTree() == true);
 
     static SelectionState CaptureSelection(IScreenContext screen, RunSession view, Decision d)

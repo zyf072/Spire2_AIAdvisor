@@ -68,8 +68,8 @@ internal static class LocalChecks
         if(model.Family=="spirenet") Test("checkpoint",()=>WeightRecovery.Inspect(mod,model.Character));
         if(OperatingSystem.IsWindows()) Test("VC-x64",()=>{
             string? version=Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64","Version",null) as string;
-            if(!Version.TryParse(version?.TrimStart('v','V'),out var installed) || installed<new Version(14,52,37029))
-                throw new InvalidOperationException($"expected >= 14.52.37029, installed {version ?? "unknown"}");
+            if(!Version.TryParse(version?.TrimStart('v','V'),out var installed) || installed<new Version(14,52,37025))
+                throw new InvalidOperationException($"expected >= 14.52.37025, installed {version ?? "unknown"}");
             return installed.ToString();
         });
         try {

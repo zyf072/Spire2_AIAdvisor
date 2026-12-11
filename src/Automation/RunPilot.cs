@@ -42,7 +42,7 @@ internal sealed class RunPilot
     public ReviewPause Pause { get; private set; }
     ulong lastAction, selectionOpened;
     IScreenContext? selectionPrompt;
-    MerchantRoom? reviewedShop;
+    NMerchantInventory? reviewedShop;
     ulong shopReadyAt;
     object? lastTarget;
     IScreenContext? lastScreen;
@@ -94,7 +94,7 @@ internal sealed class RunPilot
         if (prompt != null) {
             earliest = Math.Max(earliest, selectionOpened) + ReviewMilliseconds;
             if (now < earliest) Pause = ReviewPause.Cards;
-        } else if (screen is NMerchantInventory { IsOpen: true, Inventory: not null } && state?.CurrentRoom is MerchantRoom shop) {
+        } else if (screen is NMerchantInventory { IsOpen: true, Inventory: not null } shop) {
             // Start the review with the merchandise visible. Returning from a purchase is still the same visit.
             if (!ReferenceEquals(shop, reviewedShop)) {
                 reviewedShop = shop;
@@ -204,7 +204,7 @@ internal sealed class RunPilot
             case ActionKind.PickRelic:
                 if (screen is NChooseARelicSelection)
                     Click(Screens.Visible<NRelicBasicHolder>(root).FirstOrDefault(h=>ReferenceEquals(h.Relic.Model,c.A)));
-                else Click(Screens.Visible<NTreasureRoomRelicHolder>(root).FirstOrDefault(h=>ReferenceEquals(h.Relic.Model,c.A)));
+                else Click(Screens.Visible<NTreasureRoomRelicHolder>(root).FirstOrDefault(h=>Screens.TreasureRelicReady(h) && ReferenceEquals(h.Relic.Model,c.A)));
                 break;
             case ActionKind.Leave when screen is NMerchantInventory inventory:
                 if (purchase==null && Enabled(inventory._backButton)) {

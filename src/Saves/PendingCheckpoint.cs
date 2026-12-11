@@ -297,12 +297,6 @@ internal sealed class PendingCheckpoint
             return new(Outcome.Waiting,null,ex.Message);
         }
         if (expectedId!=null && t.Id!=expectedId) return new(Outcome.None);
-        if (readingDuringWrite) {
-            // An immediate Continue may race the game's asynchronous rename.
-            // Serve only a verified durable submission and never write here.
-            if (file!=null && Stamp(target)==t.Before) return new(Outcome.Protected,t.Bytes);
-            return new(Outcome.None);
-        }
         Result Conflict(string reason) {
             blocked=true;
             lastVerified=null;
@@ -313,6 +307,18 @@ internal sealed class PendingCheckpoint
         }
         string temp=target+".advisor-"+Guid.NewGuid().ToString("N")+".tmp";
         try {
+            // Native completion writes saves/history/<start_time>.run before deleting
+            // current_run.save. A leftover journal must never serve or replay that run.
+            using var submitted=JsonDocument.Parse(t.Bytes);
+            long start=submitted.RootElement.GetProperty("start_time").GetInt64();
+            string history=Path.Combine(Path.GetDirectoryName(target)!,"history",
+                start.ToString(System.Globalization.CultureInfo.InvariantCulture)+".run");
+            if(File.Exists(history))
+                return readingDuringWrite ? new(Outcome.None) : Conflict("Run history already exists for this checkpoint");
+            if (readingDuringWrite) {
+                if (file!=null && Stamp(target)==t.Before) return new(Outcome.Protected,t.Bytes);
+                return new(Outcome.None);
+            }
             // A crash between publishing the mirror and publishing its journal
             // can leave two generations. Neither may silently supersede the other.
             if(!fromPilot && HasPilotCopy) {

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"os/user"
@@ -160,6 +162,7 @@ func TestRuntimeUpgrade(t *testing.T) {
 		{"missing", "0.0.0.0", false, false, true, false, 0},
 		{"old", "14.51.36247.00", false, false, true, false, 0},
 		{"same", vcBaseline, false, false, false, false, 0},
+		{"public Microsoft version", "14.52.37025.00", false, false, false, false, 0},
 		{"newer", "14.52.37029.1", false, false, false, false, 0},
 		{"offline usable", vcBaseline, true, false, false, false, 0},
 		{"offline missing", "0.0.0.0", true, false, false, true, 0},
@@ -168,7 +171,7 @@ func TestRuntimeUpgrade(t *testing.T) {
 		{"restart", "0.0.0.0", false, false, true, false, 3010},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			current, called := tc.old, false
+			current, called, downloaded := tc.old, false, false
 			err := updateVC(func(path string) (string, error) {
 				if path == "" {
 					return current, nil
@@ -178,6 +181,7 @@ func TestRuntimeUpgrade(t *testing.T) {
 				}
 				return vcBaseline, nil
 			}, func(path string) error {
+				downloaded = true
 				if tc.offline {
 					return errors.New("offline")
 				}
@@ -190,8 +194,60 @@ func TestRuntimeUpgrade(t *testing.T) {
 					}
 					return tc.code, nil
 				})
-			if called != tc.install || (err != nil) != tc.fail {
-				t.Fatalf("install=%v err=%v", called, err)
+			if downloaded == vcAtLeast(tc.old, vcBaseline) || called != tc.install || (err != nil) != tc.fail {
+				t.Fatalf("download=%v install=%v err=%v", downloaded, called, err)
+			}
+		})
+	}
+}
+
+func TestVCRejectOldDownload(t *testing.T) {
+	err := updateVC(func(path string) (string, error) {
+		if path == "" {
+			return "0.0.0.0", nil
+		}
+		return "14.52.37024.0", nil
+	}, func(string) error { return nil }, func(string) (int, error) {
+		t.Fatal("installed an outdated download")
+		return 0, nil
+	})
+	if err == nil || !strings.Contains(err.Error(), vcBaseline) {
+		t.Fatalf("missing baseline diagnostic: %v", err)
+	}
+}
+
+func TestVCDownloadRetry(t *testing.T) {
+	for _, first := range []string{"unavailable", "truncated", "not found"} {
+		t.Run(first, func(t *testing.T) {
+			calls := 0
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				if calls == 1 {
+					switch first {
+					case "unavailable":
+						w.WriteHeader(http.StatusServiceUnavailable)
+					case "truncated":
+						w.Header().Set("Content-Length", "100")
+						fmt.Fprint(w, "partial")
+					default:
+						w.WriteHeader(http.StatusNotFound)
+					}
+					return
+				}
+				fmt.Fprint(w, "complete")
+			}))
+			defer server.Close()
+			path := join(t.TempDir(), "download.exe")
+			err := downloadVCFrom(server.Client(), server.URL, path)
+			if first == "not found" {
+				if err == nil || calls != 1 {
+					t.Fatalf("unexpected retry: %d, %v", calls, err)
+				}
+				return
+			}
+			got, readErr := os.ReadFile(path)
+			if err != nil || calls != 2 || readErr != nil || string(got) != "complete" {
+				t.Fatalf("calls=%d file=%q err=%v, %v", calls, got, err, readErr)
 			}
 		})
 	}

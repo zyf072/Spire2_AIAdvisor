@@ -1224,7 +1224,7 @@ func withFolderAccess(dir string, operation func() error) error {
 }
 
 const vcURL = "https://aka.ms/vc14/vc_redist.x64.exe"
-const vcBaseline = "14.52.37029.0"
+const vcBaseline = "14.52.37025.0"
 
 // Only query metadata in PowerShell. No downloaded script is evaluated.
 func inspectVC(file string) (string, error) {
@@ -1250,24 +1250,48 @@ func inspectVC(file string) (string, error) {
 
 func downloadVC(path string) error {
 	client := http.Client{Timeout: 90 * time.Second}
-	res, err := client.Get(vcURL)
+	return downloadVCFrom(&client, vcURL, path)
+}
+
+func downloadVCFrom(client *http.Client, url, path string) error {
+	retry, err := fetchVC(client, url, path)
+	if err != nil && retry {
+		check("重试", "微软 VC++ x64 下载中断", err.Error())
+		_, err = fetchVC(client, url, path)
+	}
+	return err
+}
+
+func fetchVC(client *http.Client, url, path string) (bool, error) {
+	res, err := client.Get(url)
 	if err != nil {
-		return err
+		return true, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 || res.Request.URL.Scheme != "https" {
-		return fmt.Errorf("微软下载失败 %s", res.Status)
+		return res.StatusCode == http.StatusRequestTimeout || res.StatusCode >= 500, fmt.Errorf("微软下载失败 %s", res.Status)
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
-		return err
+		return false, err
 	}
-	_, err = io.Copy(f, io.LimitReader(res.Body, 64<<20))
+	const maxSize = 64 << 20
+	n, err := io.Copy(f, io.LimitReader(res.Body, maxSize+1))
 	closeErr := f.Close()
 	if err != nil {
-		return err
+		var diskErr *os.PathError
+		retry := closeErr == nil && !errors.As(err, &diskErr)
+		if retry {
+			if cleanupErr := os.Remove(path); cleanupErr != nil {
+				return false, errors.Join(err, cleanupErr)
+			}
+		}
+		return retry, err
 	}
-	return closeErr
+	if n == 0 || n > maxSize || (res.ContentLength >= 0 && n != res.ContentLength) {
+		return false, fmt.Errorf("微软安装程序下载不完整或大小异常：收到 %d 字节，响应长度 %d", n, res.ContentLength)
+	}
+	return false, closeErr
 }
 
 func vcAtLeast(a, b string) bool {
@@ -1305,6 +1329,10 @@ func updateVC(inspect func(string) (string, error), download func(string) error,
 		return err
 	}
 	check("检测", "微软 VC++ x64 本机版本", old)
+	if vcAtLeast(old, vcBaseline) {
+		check("通过", "微软 VC++ x64", "本机已满足要求，无需下载。")
+		return nil
+	}
 	dir, err := os.MkdirTemp("", "AdvisorVC-")
 	if err != nil {
 		return err
@@ -1314,11 +1342,6 @@ func updateVC(inspect func(string) (string, error), download func(string) error,
 	defer os.Remove(file)
 	fmt.Println("正在从微软下载 VC++ x64 安装程序，下载后将验证数字签名并比较版本……")
 	if err = download(file); err != nil {
-		if vcAtLeast(old, vcBaseline) {
-			check("可用", "微软 VC++ x64", "未能联网核对最新版，本机已达到本包基线。")
-			attempts = append(attempts, err.Error())
-			return nil
-		}
 		return err
 	}
 	latest, err := inspect(file)
@@ -1326,13 +1349,9 @@ func updateVC(inspect func(string) (string, error), download func(string) error,
 		return err
 	}
 	if !vcAtLeast(latest, vcBaseline) {
-		return errors.New("微软安装文件低于本包检查基线")
+		return fmt.Errorf("微软安装文件版本 %s 低于所需版本 %s（本机 %s）", latest, vcBaseline, old)
 	}
 	check("通过", "微软数字签名", latest)
-	if vcAtLeast(old, latest) {
-		check("通过", "VC++ x64", "无需更新")
-		return nil
-	}
 	fmt.Println("正在安装 VC++ x64。请确认 Windows 授权提示。不会自动重启。")
 	code, err := install(file)
 	if code == 3010 || code == 1641 {
@@ -1340,11 +1359,11 @@ func updateVC(inspect func(string) (string, error), download func(string) error,
 		return nil
 	}
 	current, readErr := inspect("")
-	if readErr == nil && vcAtLeast(current, latest) {
+	if readErr == nil && vcAtLeast(current, vcBaseline) {
 		check("已修复", "微软 VC++ x64 已更新", current)
 		return nil
 	}
-	return fmt.Errorf("运行库更新未通过复查，退出码 %d (%v)", code, err)
+	return fmt.Errorf("运行库更新未通过复查：安装前 %s，安装后 %q，所需 %s，下载版本 %s，退出码 %d（安装 %v，复查 %v）", old, current, vcBaseline, latest, code, err, readErr)
 }
 
 func ensureVC() error {
